@@ -1,5 +1,6 @@
 use std::{io, os::unix::net::UnixDatagram, path::Path, sync::OnceLock, time::Duration};
 
+#[cfg(not(test))]
 pub const JOURNAL_SOCKET: &str = "/run/systemd/journal/socket";
 const IDENTIFIER: &str = "bunker";
 const TOPIC_FIELD: &str = "BUNKER_TOPIC";
@@ -28,6 +29,9 @@ impl Level {
 
 pub fn backup_outcome(target: &str, level: Level, message: &str) {
     let topic = format!("backup/{target}");
+    #[cfg(test)]
+    eprintln!("[{}] {topic}: {message}", level.label());
+    #[cfg(not(test))]
     write_to(Path::new(JOURNAL_SOCKET), level, &topic, message);
 }
 
