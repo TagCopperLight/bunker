@@ -4,7 +4,6 @@ on:
   pull_request:
   push:
     branches: [main]
-    tags: ["v*"]
 
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -20,10 +19,7 @@ jobs:
           components: clippy, rustfmt
           targets: x86_64-unknown-linux-musl
       - uses: Swatinem/rust-cache@v2
-      - uses: crazy-max/ghaction-github-runtime@v4
       - run: ./ci.sh
-        env:
-          E2E_LAYER_CACHE: gha
       - uses: actions/upload-artifact@v7
         with:
           name: bunker-x86_64
