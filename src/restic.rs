@@ -82,7 +82,7 @@ impl Restic {
             .arg("--retry-lock")
             .arg(&self.lock_retry);
 
-        for pattern in &target.exclude {
+        for pattern in scoped_excludes(&target.paths, &target.exclude) {
             command.arg("--exclude").arg(pattern);
         }
         for path in &target.paths {
@@ -166,6 +166,34 @@ impl Restic {
 
 pub fn target_tag(target: &str) -> String {
     format!("target:{target}")
+}
+
+pub fn scoped_excludes(paths: &[PathBuf], exclude: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for raw in exclude {
+        let pattern = raw.trim();
+        if pattern.is_empty() {
+            continue;
+        }
+        if pattern.starts_with('/') {
+            out.push(pattern.to_owned());
+            continue;
+        }
+        let mut rel = pattern;
+        while let Some(stripped) = rel.strip_prefix("**/").or_else(|| rel.strip_prefix("./")) {
+            rel = stripped;
+        }
+        if rel.is_empty() {
+            continue;
+        }
+        for path in paths {
+            let base = path.to_string_lossy();
+            let base = base.trim_end_matches('/');
+            out.push(format!("{base}/{rel}"));
+            out.push(format!("{base}/**/{rel}"));
+        }
+    }
+    out
 }
 
 pub fn short_id(id: &str) -> &str {

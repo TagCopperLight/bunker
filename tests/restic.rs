@@ -64,3 +64,39 @@ fn parses_backup_summary_json() {
     assert_eq!(summary.data_added, 4096);
     assert_eq!(summary.total_bytes_processed, 8192);
 }
+
+#[test]
+fn scopes_relative_excludes_to_target_paths() {
+    let paths = vec![PathBuf::from("/srv/app"), PathBuf::from("/srv/extra/")];
+    let exclude = vec![
+        "app.db".into(),
+        "thumbs/".into(),
+        "**/cache/".into(),
+        "./tmp/*.log".into(),
+        "/srv/app/pinned.db".into(),
+        "   ".into(),
+    ];
+    let scoped = scoped_excludes(&paths, &exclude);
+    assert_eq!(
+        scoped,
+        vec![
+            "/srv/app/app.db",
+            "/srv/app/**/app.db",
+            "/srv/extra/app.db",
+            "/srv/extra/**/app.db",
+            "/srv/app/thumbs/",
+            "/srv/app/**/thumbs/",
+            "/srv/extra/thumbs/",
+            "/srv/extra/**/thumbs/",
+            "/srv/app/cache/",
+            "/srv/app/**/cache/",
+            "/srv/extra/cache/",
+            "/srv/extra/**/cache/",
+            "/srv/app/tmp/*.log",
+            "/srv/app/**/tmp/*.log",
+            "/srv/extra/tmp/*.log",
+            "/srv/extra/**/tmp/*.log",
+            "/srv/app/pinned.db",
+        ]
+    );
+}

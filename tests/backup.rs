@@ -79,3 +79,27 @@ fn allow_empty_target_and_subset_selection_and_lock() {
         .to_string();
     assert!(err.contains("another bunker command is running"), "{err}");
 }
+
+#[test]
+fn dump_guard_rejects_excluded_dump_and_allows_scoped_relative_excludes() {
+    let dir = tempfile::tempdir().unwrap();
+    let live = dir.path().join("srv/app");
+    let dump = dir.path().join("staging/app");
+    write_file(&live.join("app.db"), "live", 0o644);
+    write_file(&dump.join("app.db"), "dump", 0o644);
+
+    let scoped = restic::scoped_excludes(std::slice::from_ref(&live), &["app.db".into()]);
+    check_dump_not_excluded(&dump, &scoped).unwrap();
+
+    let abs_file = dump.join("app.db").to_string_lossy().into_owned();
+    let err = check_dump_not_excluded(&dump, &[abs_file])
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("is matched by exclude patterns"), "{err}");
+
+    let abs_parent = format!("{}/", dir.path().join("staging").display());
+    let err = check_dump_not_excluded(&dump, &[abs_parent])
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("is matched by exclude patterns"), "{err}");
+}

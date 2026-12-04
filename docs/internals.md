@@ -22,6 +22,10 @@ Unlike `paths`, `data_paths` are populated by the target's `restore` command rat
 
 On an empty repository, older `restic` versions emit `null` rather than `[]`, so snapshot lists are deserialized as `Option<Vec<Snapshot>>`. Snapshot timestamps can carry arbitrary timezone offsets and fractional seconds, so `parse_rfc3339_nanos` normalizes them to UTC nanoseconds before picking the latest snapshot.
 
+## Scoping `exclude` patterns to `paths`
+
+`restic backup` applies every `--exclude` pattern globally across all source paths passed to it, including `<staging_dir>/<target>`. An unanchored pattern like `exclude = ["app.db"]` would therefore silently exclude `$BUNKER_DUMP_DIR/app.db` as well as the live file under `paths`. `restic::scoped_excludes` anchors each relative pattern under every entry in `target.paths` (`<path>/<pattern>` and `<path>/**/<pattern>`) while passing absolute patterns through unchanged, and `backup::check_dump_not_excluded` refuses the backup if any effective exclude still matches `<staging_dir>/<target>` or a file inside it.
+
 ## Journald native protocol
 
 `report.rs` writes directly to `/run/systemd/journal/socket` via an unbound `UnixDatagram` socket using systemd's native wire format (`KEY=value\n`, or `KEY\n<u64 le len><bytes>\n` for multiline values). When the socket is absent or refuses datagrams, the same summary is written to stderr so non-systemd and test environments never fail.

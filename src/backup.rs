@@ -1,7 +1,7 @@
 use crate::{
     config::{Config, RepoConfig, Target},
     report::{self, Level},
-    restic::{BackupSummary, Restic},
+    restic::{self, BackupSummary, Restic},
     user,
 };
 use anyhow::{Context, Result, bail};
@@ -180,6 +180,8 @@ fn backup_one(
         if !has_non_empty_file(guard.path())? {
             bail!("dump produced no non-empty files");
         }
+        let effective_excludes = restic::scoped_excludes(&target.paths, &target.exclude);
+        check_dump_not_excluded(guard.path(), &effective_excludes)?;
         Some(guard)
     } else {
         None
@@ -225,6 +227,39 @@ fn contains_included_file(path: &Path, matcher: &ExcludeMatcher) -> Result<bool>
         }
     }
     Ok(false)
+}
+
+pub fn check_dump_not_excluded(dir: &Path, exclude: &[String]) -> Result<()> {
+    let matcher = ExcludeMatcher::compile(exclude)?;
+    for ancestor in dir.ancestors() {
+        if matcher.is_excluded(ancestor, true) {
+            bail!(
+                "dump directory {} is matched by exclude patterns",
+                ancestor.display()
+            );
+        }
+    }
+    ensure_tree_not_excluded(dir, &matcher)
+}
+
+fn ensure_tree_not_excluded(dir: &Path, matcher: &ExcludeMatcher) -> Result<()> {
+    for entry in fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))? {
+        let entry = entry?;
+        let path = entry.path();
+        let meta = fs::symlink_metadata(&path)
+            .with_context(|| format!("inspecting {}", path.display()))?;
+        let is_dir = meta.file_type().is_dir();
+        if matcher.is_excluded(&path, is_dir) {
+            bail!(
+                "dump output {} is matched by exclude patterns",
+                path.display()
+            );
+        }
+        if is_dir {
+            ensure_tree_not_excluded(&path, matcher)?;
+        }
+    }
+    Ok(())
 }
 
 pub fn has_non_empty_file(dir: &Path) -> Result<bool> {
