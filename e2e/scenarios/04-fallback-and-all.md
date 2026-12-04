@@ -33,7 +33,7 @@ $ cat <<'EOF' > /etc/bunker/targets.d/newapp.toml
 > paths = ["/srv/newapp"]
 > EOF
 $ rm -rf /backups/local /srv/docs
-$ bunker restore --all
+$ bunker restore --all 2>&1
 Restored docs from offsite \([0-9a-f]{8}\) (re)
 Warning: no snapshot found for target newapp; skipping
 $ cat /srv/docs/note.txt
