@@ -25,6 +25,27 @@ restore = "/etc/bunker/scripts/pg-restore photos \"$BUNKER_DUMP_DIR/db.dump\""
 
 Snapshots stay in plain restic format with no custom archive or encryption layer, so stock `restic` can always restore any target on its own.
 
+## Getting started
+
+1. **Install `restic`** on the machine and initialize your repository.
+2. **Download bunker** and verify its checksum:
+
+   ```sh
+   base=https://github.com/TagCopperLight/bunker/releases/latest/download
+   curl -fLO $base/bunker-x86_64 -fLO $base/SHA256SUMS
+   sha256sum -c SHA256SUMS && sudo install -m 755 bunker-x86_64 /usr/local/bin/bunker
+   ```
+
+3. **Configure `/etc/bunker/config.toml`** with your repository URL, `0600` credential files and target globs, then add target files.
+4. **Run it**:
+
+   ```sh
+   sudo bunker status
+   sudo bunker backup
+   sudo bunker restore photos
+   sudo bunker restore --all
+   ```
+
 ## Design
 
 - [Overview](docs/BUNKER.md)

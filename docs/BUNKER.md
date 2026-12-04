@@ -41,3 +41,15 @@ flowchart LR
 | [BACKUP](features/BACKUP.md)       | Running dumps, empty-data guards, snapshot layout and failure isolation       |
 | [RESTORE](features/RESTORE.md)     | Safe single and full-machine restores, fallback repos and restore commands    |
 | [REPORTING](features/REPORTING.md) | Journal outcomes, exit codes and machine-readable status                      |
+
+## Commands
+
+All commands accept `--config <path>` (default `/etc/bunker/config.toml`).
+
+| Command | What it does |
+| --- | --- |
+| `backup [target...]` | Backs up all configured targets, or only the named ones, to the primary repository. Runs dumps, guards against empty data, cleans staging and records one journal entry per target. |
+| `restore <target> [--snapshot <id>] [--repo <name>] [--overwrite]` | Restores one target from `primary` (falling back through `fallbacks` unless `--repo` is set). Prompts before overwriting existing data interactively, or refuses unless `--overwrite` is passed. |
+| `restore --all [--repo <name>] [--overwrite]` | Restores every configured target through the same safety checks. Fails if no repository is reachable; warns and skips targets that have no snapshot yet. |
+| `status [--json] [--offline]` | Lists configured repositories, discovered targets and each target's latest snapshot. `--offline` skips querying repositories; `--json` emits the same structure as JSON. |
+| `version` | Prints bunker's version. |

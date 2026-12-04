@@ -1,0 +1,27 @@
+# Internals
+
+Subtle OS, restic and journald behaviour that `bunker` relies on. Check this file before simplifying a workaround, and add to it when a new quirk surfaces.
+
+## Staging directory permissions (`0711`)
+
+When a target sets `user`, its dump folder `<staging_dir>/<target>` is owned by `user` with mode `0700`. For that user to traverse into `<staging_dir>/<target>`, `staging_dir` itself must grant execute (`+x`) to others. Using `0711` lets target users enter their own dump folder without being able to list other targets in `staging_dir`, while keeping `staging_dir` root-owned and unwritable by non-root users.
+
+## Dropping privileges via `pre_exec`
+
+Target `dump` and `restore` commands run directly through `/bin/sh -eu -c` after calling `setgroups`, `setgid` and `setuid` in that order inside `pre_exec`, instead of invoking `runuser`. `setgroups` must happen before `setuid` while the process still holds `CAP_SETGID`, and skipping PAM avoids PAM modules stripping `XDG_RUNTIME_DIR` or failing in minimal containers.
+
+## Cross-filesystem restore moves (`EXDEV`)
+
+`restic restore` extracts into `staging_dir`, which may live on a different mount than a target's destination path. `move_path` tries `rename` first and, on `EXDEV`, copies recursively (preserving symlinks, modes and ownership when root) into a sibling temp path on the destination filesystem before atomically renaming it into place.
+
+## Recreating `data_paths` directories on overwrite
+
+Unlike `paths`, `data_paths` are populated by the target's `restore` command rather than extracted directly by restic. When an existing `data_path` directory is moved aside during restore, bunker recreates an empty directory at the original path with the moved-aside directory's original owner and mode so the `restore` command running as `user` can write into it immediately. If `restore` fails, rollback removes the newly written directory and renames the moved-aside copy back.
+
+## `restic snapshots --json` output
+
+On an empty repository, older `restic` versions emit `null` rather than `[]`, so snapshot lists are deserialized as `Option<Vec<Snapshot>>`. Snapshot timestamps can carry arbitrary timezone offsets and fractional seconds, so `parse_rfc3339_nanos` normalizes them to UTC nanoseconds before picking the latest snapshot.
+
+## Journald native protocol
+
+`report.rs` writes directly to `/run/systemd/journal/socket` via an unbound `UnixDatagram` socket using systemd's native wire format (`KEY=value\n`, or `KEY\n<u64 le len><bytes>\n` for multiline values). When the socket is absent or refuses datagrams, the same summary is written to stderr so non-systemd and test environments never fail.
