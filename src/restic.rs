@@ -1,7 +1,11 @@
-use crate::config::{RepoConfig, Target};
+use crate::{
+    config::{RepoConfig, Target},
+    user,
+};
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::{
+    ffi::OsString,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -161,10 +165,28 @@ impl Restic {
             .stderr(Stdio::piped())
             .env("RESTIC_REPOSITORY", &repo.url)
             .env("RESTIC_PASSWORD_FILE", &repo.password_file);
+        if let Some(cache_dir) = default_cache_dir(|key| std::env::var_os(key), user::is_root()) {
+            command.env("RESTIC_CACHE_DIR", cache_dir);
+        }
         for (key, value) in &repo.env {
             command.env(key, value);
         }
         command
+    }
+}
+
+fn default_cache_dir(lookup: impl Fn(&str) -> Option<OsString>, is_root: bool) -> Option<PathBuf> {
+    let has = |key: &str| lookup(key).is_some_and(|value| !value.is_empty());
+    if has("RESTIC_CACHE_DIR") || has("XDG_CACHE_HOME") || has("HOME") {
+        return None;
+    }
+    if let Some(dir) = lookup("CACHE_DIRECTORY").filter(|value| !value.is_empty()) {
+        return Some(PathBuf::from(dir));
+    }
+    if is_root {
+        Some(PathBuf::from("/var/cache/bunker"))
+    } else {
+        Some(std::env::temp_dir().join("bunker-cache"))
     }
 }
 

@@ -104,3 +104,36 @@ fn scopes_relative_excludes_to_target_paths() {
         ]
     );
 }
+
+#[test]
+fn picks_default_cache_dir_only_when_env_lacks_cache_and_home() {
+    let env = |pairs: &[(&str, &str)]| {
+        let pairs: Vec<(String, OsString)> = pairs
+            .iter()
+            .map(|(k, v)| ((*k).into(), OsString::from(v)))
+            .collect();
+        move |key: &str| pairs.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone())
+    };
+
+    assert_eq!(default_cache_dir(env(&[("HOME", "/root")]), true), None);
+    assert_eq!(
+        default_cache_dir(env(&[("XDG_CACHE_HOME", "/cache")]), true),
+        None
+    );
+    assert_eq!(
+        default_cache_dir(env(&[("RESTIC_CACHE_DIR", "/custom")]), true),
+        None
+    );
+    assert_eq!(
+        default_cache_dir(env(&[("CACHE_DIRECTORY", "/var/cache/custom")]), true),
+        Some(PathBuf::from("/var/cache/custom"))
+    );
+    assert_eq!(
+        default_cache_dir(env(&[("HOME", "")]), true),
+        Some(PathBuf::from("/var/cache/bunker"))
+    );
+    assert_eq!(
+        default_cache_dir(env(&[]), false),
+        Some(std::env::temp_dir().join("bunker-cache"))
+    );
+}

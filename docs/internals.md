@@ -29,3 +29,7 @@ On an empty repository, older `restic` versions emit `null` rather than `[]`, so
 ## Journald native protocol
 
 `report.rs` writes directly to `/run/systemd/journal/socket` via an unbound `UnixDatagram` socket using systemd's native wire format (`KEY=value\n`, or `KEY\n<u64 le len><bytes>\n` for multiline values). When the socket is absent or refuses datagrams, the same summary is written to stderr so non-systemd and test environments never fail.
+
+## `restic` cache directory under systemd
+
+`restic` fails with `unable to locate cache directory: neither $XDG_CACHE_HOME nor $HOME are defined` when run from a minimal root systemd `Type=oneshot` unit that sets neither `User=` nor `HOME`. When `RESTIC_CACHE_DIR`, `XDG_CACHE_HOME` and `HOME` are all unset (or empty), `Restic::command` sets `RESTIC_CACHE_DIR` to `$CACHE_DIRECTORY` if present (populated by systemd's `CacheDirectory=`), otherwise `/var/cache/bunker` when root or `<temp_dir>/bunker-cache` when unprivileged, before applying any `repo.env` overrides.
