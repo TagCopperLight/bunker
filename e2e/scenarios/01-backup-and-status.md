@@ -41,8 +41,8 @@ Targets:
   app   paths+dump  no snapshot
   docs  paths       no snapshot
 $ bunker backup
-\[info\] backup/app: backup app: snapshot [0-9a-f]{8} \(.* added in .*\) (re)
-\[info\] backup/docs: backup docs: snapshot [0-9a-f]{8} \(.* added in .*\) (re)
+\[info\] backup/app: Snapshot [0-9a-f]{8} — .* added in .* (re)
+\[info\] backup/docs: Snapshot [0-9a-f]{8} — .* added in .* (re)
 $ ls -A /var/lib/bunker/staging
 .bunker.lock
 $ bunker status --json | jq -r '.targets[] | "\(.name) dump=\(.dump) repo=\(.latest.repo) host=\(.latest.hostname)"'

@@ -27,26 +27,37 @@ impl Level {
     }
 }
 
-pub fn backup_outcome(target: &str, level: Level, message: &str) {
+pub fn backup_outcome(target: &str, level: Level, summary: &str, body: Option<&str>) {
     let topic = format!("backup/{target}");
+    let message = format_message(summary, body);
     #[cfg(test)]
-    eprintln!("[{}] {topic}: {message}", level.label());
+    let _ = &message;
+    #[cfg(test)]
+    eprintln!("[{}] {topic}: {summary}", level.label());
     #[cfg(not(test))]
-    write_to(Path::new(JOURNAL_SOCKET), level, &topic, message);
+    write_to(Path::new(JOURNAL_SOCKET), level, &topic, summary, &message);
 }
 
-fn write_to(socket: &Path, level: Level, topic: &str, message: &str) {
+pub fn format_message(summary: &str, body: Option<&str>) -> String {
+    match body.map(str::trim).filter(|text| !text.is_empty()) {
+        Some(body) => format!("{summary}\n\n{body}"),
+        None => summary.to_owned(),
+    }
+}
+
+fn write_to(socket: &Path, level: Level, topic: &str, summary: &str, message: &str) {
+    let disabled = std::env::var_os("BUNKER_NO_JOURNAL").is_some();
     let payload = encode_entry(level, topic, message);
-    let sent = socket.exists() && send_datagram(socket, &payload).is_ok();
+    let sent = !disabled && socket.exists() && send_datagram(socket, &payload).is_ok();
     if sent {
         if !running_under_journal() {
             match level {
-                Level::Info => println!("{message}"),
-                Level::Error => eprintln!("Error: {message}"),
+                Level::Info => println!("{summary}"),
+                Level::Error => eprintln!("Error: {summary}"),
             }
         }
     } else {
-        eprintln!("[{}] {topic}: {message}", level.label());
+        eprintln!("[{}] {topic}: {summary}", level.label());
     }
 }
 

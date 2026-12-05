@@ -126,19 +126,23 @@ pub fn run_with_restic(config: &Config, wanted: &[String], restic: &Restic) -> R
         let started = Instant::now();
         match backup_one(primary, target, staging.dir(), restic) {
             Ok(summary) => {
-                let message = format!(
-                    "backup {}: snapshot {} ({} added in {})",
-                    target.name,
+                let elapsed = report::format_duration(started.elapsed());
+                let line = format!(
+                    "Snapshot {} — {} added in {}",
                     summary.short_id,
                     report::format_bytes(summary.data_added),
-                    report::format_duration(started.elapsed()),
+                    elapsed,
                 );
-                report::backup_outcome(&target.name, Level::Info, &message);
+                let body = success_body(primary, target, &summary, &elapsed);
+                report::backup_outcome(&target.name, Level::Info, &line, Some(&body));
             }
             Err(err) => {
                 failed += 1;
-                let message = format!("backup {} failed: {err:#}", target.name);
-                report::backup_outcome(&target.name, Level::Error, &message);
+                let detail = format!("{err:#}");
+                let first = detail.lines().next().unwrap_or("unknown error");
+                let line = format!("Backup failed: {first}");
+                let body = failure_body(primary, target, &detail);
+                report::backup_outcome(&target.name, Level::Error, &line, Some(&body));
             }
         }
     }
@@ -147,6 +151,54 @@ pub fn run_with_restic(config: &Config, wanted: &[String], restic: &Restic) -> R
         bail!("{failed} target backup(s) failed");
     }
     Ok(())
+}
+
+fn success_body(
+    repo: &RepoConfig,
+    target: &Target,
+    summary: &BackupSummary,
+    elapsed: &str,
+) -> String {
+    let mut lines = vec![
+        format!("Snapshot: {}", summary.snapshot_id),
+        format!("Repository: {}", repo.name),
+        format!(
+            "Files: {} new, {} changed, {} unchanged ({} total)",
+            summary.files_new,
+            summary.files_changed,
+            summary.files_unmodified,
+            summary.total_files_processed,
+        ),
+        format!(
+            "Data: {} added / {} processed",
+            report::format_bytes(summary.data_added),
+            report::format_bytes(summary.total_bytes_processed),
+        ),
+        format!("Duration: {elapsed}"),
+    ];
+    append_sources(&mut lines, target);
+    lines.join("\n")
+}
+
+fn failure_body(repo: &RepoConfig, target: &Target, detail: &str) -> String {
+    let mut lines = vec![format!("Repository: {}", repo.name)];
+    append_sources(&mut lines, target);
+    lines.push(format!("Error: {detail}"));
+    lines.join("\n")
+}
+
+fn append_sources(lines: &mut Vec<String>, target: &Target) {
+    if !target.paths.is_empty() {
+        let paths: Vec<String> = target
+            .paths
+            .iter()
+            .map(|p| p.display().to_string())
+            .collect();
+        lines.push(format!("Paths: {}", paths.join(", ")));
+    }
+    if target.dump.is_some() {
+        lines.push("Dump: included".to_owned());
+    }
 }
 
 fn backup_one(

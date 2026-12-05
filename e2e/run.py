@@ -96,6 +96,8 @@ def run(path: Path) -> str | None:
             "none",
             "--hostname",
             "server1",
+            "-e",
+            "BUNKER_NO_JOURNAL=1",
             "-v",
             f"{binary.BINARY}:/usr/local/bin/bunker:ro",
             IMAGE,

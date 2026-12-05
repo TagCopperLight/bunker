@@ -18,6 +18,10 @@ pub struct BackupSummary {
     pub short_id: String,
     pub data_added: u64,
     pub total_bytes_processed: u64,
+    pub files_new: u64,
+    pub files_changed: u64,
+    pub files_unmodified: u64,
+    pub total_files_processed: u64,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -243,6 +247,14 @@ struct RawBackupMessage {
     data_added: u64,
     #[serde(default)]
     total_bytes_processed: u64,
+    #[serde(default)]
+    files_new: u64,
+    #[serde(default)]
+    files_changed: u64,
+    #[serde(default)]
+    files_unmodified: u64,
+    #[serde(default)]
+    total_files_processed: u64,
 }
 
 fn parse_backup_summary(stdout: &[u8]) -> Result<BackupSummary> {
@@ -265,6 +277,10 @@ fn parse_backup_summary(stdout: &[u8]) -> Result<BackupSummary> {
                 short_id: short,
                 data_added: msg.data_added,
                 total_bytes_processed: msg.total_bytes_processed,
+                files_new: msg.files_new,
+                files_changed: msg.files_changed,
+                files_unmodified: msg.files_unmodified,
+                total_files_processed: msg.total_files_processed,
             });
         }
     }

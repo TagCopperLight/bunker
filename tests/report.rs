@@ -11,19 +11,23 @@ fn encodes_journal_fields_and_sends_datagram() {
         &sock_path,
         Level::Info,
         "backup/photos",
-        "snapshot abc12345",
+        "Snapshot abc12345",
+        "Snapshot abc12345\n\nRepository: local",
     );
 
     let mut buf = [0u8; 4096];
     let n = server.recv(&mut buf).unwrap();
-    let payload = String::from_utf8(buf[..n].to_vec()).unwrap();
+    let payload = String::from_utf8_lossy(&buf[..n]);
     assert!(payload.contains("PRIORITY=6\n"), "{payload}");
     assert!(payload.contains("SYSLOG_IDENTIFIER=bunker\n"), "{payload}");
     assert!(
         payload.contains("BUNKER_TOPIC=backup/photos\n"),
         "{payload}"
     );
-    assert!(payload.contains("MESSAGE=snapshot abc12345\n"), "{payload}");
+    assert!(
+        payload.contains("Snapshot abc12345\n\nRepository: local"),
+        "{payload}"
+    );
 }
 
 #[test]

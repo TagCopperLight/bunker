@@ -25,12 +25,12 @@ $ cat <<'EOF' > /var/lib/services/app/backup.toml
 > restore = "test \"$(id -un)\" = services && cp \"$BUNKER_DUMP_DIR/app.db\" /srv/app/db/app.db"
 > EOF
 $ bunker backup
-\[info\] backup/app: backup app: snapshot [0-9a-f]{8} \(.* added in .*\) (re)
+\[info\] backup/app: Snapshot [0-9a-f]{8} — .* added in .* (re)
 $ bunker status --json | jq -r '.targets[0].latest.id' > /root/snap1
 $ sleep 1
 $ su -s /bin/sh services -c 'printf "v2\n" > /srv/app/files/state.txt && sqlite3 /srv/app/db/app.db "UPDATE k SET v=\"row2\";"'
 $ bunker backup
-\[info\] backup/app: backup app: snapshot [0-9a-f]{8} \(.* added in .*\) (re)
+\[info\] backup/app: Snapshot [0-9a-f]{8} — .* added in .* (re)
 $ rm -rf /srv/app/files /srv/app/db && install -d -o services -g services -m 750 /srv/app/db
 $ bunker restore app
 Restored app from local \([0-9a-f]{8}\) (re)

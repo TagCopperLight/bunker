@@ -26,7 +26,7 @@ $ cat <<'EOF' > /etc/bunker/targets.d/docs.toml
 > paths = ["/srv/docs"]
 > EOF
 $ bunker backup
-\[info\] backup/docs: backup docs: snapshot [0-9a-f]{8} \(.* added in .*\) (re)
+\[info\] backup/docs: Snapshot [0-9a-f]{8} — .* added in .* (re)
 $ restic -r /backups/offsite --password-file /etc/bunker/offsite.password --from-repo /backups/local --from-password-file /etc/bunker/local.password copy >/dev/null
 $ cat <<'EOF' > /etc/bunker/targets.d/newapp.toml
 > name = "newapp"

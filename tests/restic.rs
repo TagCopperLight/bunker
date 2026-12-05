@@ -57,12 +57,16 @@ fn picks_latest_and_finds_by_prefix() {
 #[test]
 fn parses_backup_summary_json() {
     let raw = br#"{"message_type":"status","percent_done":0.5}
-{"message_type":"summary","snapshot_id":"abcdef1234567890","data_added":4096,"total_bytes_processed":8192}
+{"message_type":"summary","snapshot_id":"abcdef1234567890","data_added":4096,"total_bytes_processed":8192,"files_new":3,"files_changed":2,"files_unmodified":10,"total_files_processed":15}
 "#;
     let summary = parse_backup_summary(raw).unwrap();
     assert_eq!(summary.short_id, "abcdef12");
     assert_eq!(summary.data_added, 4096);
     assert_eq!(summary.total_bytes_processed, 8192);
+    assert_eq!(summary.files_new, 3);
+    assert_eq!(summary.files_changed, 2);
+    assert_eq!(summary.files_unmodified, 10);
+    assert_eq!(summary.total_files_processed, 15);
 }
 
 #[test]
