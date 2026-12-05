@@ -16,13 +16,21 @@ use std::{
 const LOCK_FILE: &str = ".bunker.lock";
 
 pub struct StagingLock {
-    _lock: File,
+    lock: File,
     dir: PathBuf,
 }
 
 impl StagingLock {
     pub fn dir(&self) -> &Path {
         &self.dir
+    }
+}
+
+impl Drop for StagingLock {
+    fn drop(&mut self) {
+        unsafe {
+            libc::flock(self.lock.as_raw_fd(), libc::LOCK_UN);
+        }
     }
 }
 
@@ -93,7 +101,7 @@ pub fn acquire_staging(staging_dir: &Path) -> Result<StagingLock> {
     clear_leftover_staging(staging_dir)?;
 
     Ok(StagingLock {
-        _lock: file,
+        lock: file,
         dir: staging_dir.to_path_buf(),
     })
 }

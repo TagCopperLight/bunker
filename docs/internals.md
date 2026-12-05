@@ -33,3 +33,7 @@ On an empty repository, older `restic` versions emit `null` rather than `[]`, so
 ## `restic` cache directory under systemd
 
 `restic` fails with `unable to locate cache directory: neither $XDG_CACHE_HOME nor $HOME are defined` when run from a minimal root systemd `Type=oneshot` unit that sets neither `User=` nor `HOME`. When `RESTIC_CACHE_DIR`, `XDG_CACHE_HOME` and `HOME` are all unset (or empty), `Restic::command` sets `RESTIC_CACHE_DIR` to `$CACHE_DIRECTORY` if present (populated by systemd's `CacheDirectory=`), otherwise `/var/cache/bunker` when root or `<temp_dir>/bunker-cache` when unprivileged, before applying any `repo.env` overrides.
+
+## Explicit `LOCK_UN` on `StagingLock` drop
+
+`StagingLock` calls `flock(LOCK_UN)` explicitly in `Drop` instead of relying on `close` alone. In multithreaded processes (such as parallel `cargo test` runs), a sibling thread calling `fork` before `exec` briefly inherits a copy of the lock's open file description despite `O_CLOEXEC`, which would keep the `flock` held past `close` and cause an immediate re-acquire on the same staging directory to fail with `EWOULDBLOCK`.
