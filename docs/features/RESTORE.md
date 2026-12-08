@@ -5,36 +5,24 @@ How bunker restores one target or a whole machine safely, using fallback reposit
 ## Requirements
 
 1. A restore never writes over existing data without explicit confirmation.
-2. Single-target restores and full-machine restores go through the same safety checks.
-3. Restoring falls back to configured fallback repositories when the primary is unreachable or holds no snapshot for the target.
-4. A confirmed overwrite replaces a target's data cleanly rather than merging restored files with leftover newer files, and leaves the original data intact if restore fails halfway.
-5. Restoring a target with a dump extracts the dump to a temporary folder, runs the target's restore command and removes the temporary folder afterward.
+2. Single-target and full-machine restores go through the same safety checks.
+3. Restore falls back to the configured fallback repositories when the primary is unreachable or holds no snapshot for the target.
+4. A confirmed overwrite replaces a target's data instead of merging into it, and leaves the original data intact if the restore fails halfway.
+5. A target with a dump gets its dump back in `$BUNKER_DUMP_DIR`, its `restore` command runs on it, and the dump is removed afterwards.
 
-## Design
+## Choosing the snapshot
 
-### Choosing the repository and snapshot
+- By default bunker takes the latest snapshot of `target:<name>` from `primary`, then from each fallback in order.
+- `--repo <name>` queries only that repository. `--snapshot <id>` picks a snapshot by ID or prefix for a single target.
+- `--all` fails if no repository is reachable. A target with no snapshot yet is skipped with a warning.
 
-For each target to restore, bunker resolves a snapshot tagged `target:<name>`:
+## Existing data
 
-- By default it queries `primary` for the latest snapshot. If `primary` is unreachable or has no snapshot for `target:<name>`, bunker tries each repository in `fallbacks` in order.
-- If the caller explicitly selects a repository, only that repository is queried.
-- For a single target, the caller may name a specific snapshot ID instead of `latest`.
-- In a full-machine restore (all configured targets), if every repository is unreachable or fails authentication, restore fails. If repositories are reachable and a declared target simply has no snapshot yet (such as a brand-new service), bunker warns and skips it rather than aborting the rest.
+Bunker checks every entry in `paths` and `data_paths`. A path that is missing or an empty folder is empty; anything else is existing data. A target with a `restore` command and neither `paths` nor `data_paths` always counts as having existing data.
 
-### Detecting existing data
+When existing data is found, an interactive run lists it and asks before touching the target (declining skips it). A non-interactive run fails unless `--overwrite` is passed.
 
-Before touching anything on disk, bunker checks the target's protected paths: all entries in `paths` and `data_paths`.
-
-- A path counts as **empty** if it does not exist or is an empty directory. Anything else counts as **existing data**.
-- If a target has a `restore` command and declares neither `paths` nor `data_paths`, bunker cannot tell whether live data exists, so it treats the target as having existing data.
-
-When existing data is present:
-
-- In an interactive terminal, bunker lists the non-empty paths and asks for confirmation before touching that target. Declining skips the target without error.
-- In a non-interactive run, bunker refuses and exits with an error unless an explicit overwrite flag was passed.
-- When all protected paths are absent or empty, restore proceeds without prompting.
-
-### Restoring paths and dumps
+## Applying a restore
 
 ```mermaid
 flowchart LR
@@ -45,21 +33,14 @@ flowchart LR
     apply -- "failure" --> rollback["Put old copy back & delete temp dir"]
 ```
 
-1. **Extract first.** Bunker runs `restic restore` into a fresh temporary folder on the same filesystem (or inside `staging_dir`), never directly onto live paths. If extraction fails, nothing on disk has changed.
-2. **Swap aside existing data.** If a confirmed overwrite is replacing existing `paths` or `data_paths`, bunker moves the existing entries aside to a sibling backup path before writing the new data.
-3. **Put `paths` in place.** Bunker moves each restored path into its destination (creating missing parent folders as needed).
-4. **Run `restore` for dumps.** When the target has a `restore` command, bunker gives ownership of the extracted `<staging_dir>/<target>/` folder to `user` (mode `0700`) and runs `restore` through `/bin/sh -eu -c <cmd>` as `user` (with `HOME`, `XDG_RUNTIME_DIR`, `BUNKER_DUMP_DIR` and `BUNKER_TARGET`).
-5. **Commit or roll back.** If everything succeeds, bunker removes the moved-aside old data and the temporary folder. If any step fails, bunker puts the moved-aside old data back in place, removes the temporary folder and reports the failure.
+The `restore` command runs as `user` with the same environment as `dump`. Existing `data_paths` folders are left empty, with their owner and mode, for it to fill.
 
-### Machine install flow
+## Machine install
 
-Bunker has no installer-specific coupling. During a fresh install, the machine installer deploys bunker, its config, credentials, target files and service definitions while leaving services stopped and the backup timer inactive, brings up networking, runs bunker to restore all targets (using a fallback repository when the local backup server is the machine being rebuilt), and only then starts the services and enables the backup timer.
-
-For services with a client-server database such as Postgres, the target's `restore` command itself starts a short-lived database container against its empty `data_paths`, feeds `$BUNKER_DUMP_DIR` into it and stops the container again—keeping the full service stopped until restore completes.
+A fresh install deploys bunker, its config, credentials and target files with services stopped, runs `bunker restore --all`, and only then starts services and the backup timer. A database target's `restore` command starts a short-lived database against its empty `data_paths`, loads the dump and stops it.
 
 ## Choices
 
-- **Stage first, move old data aside, then swap.** Extracting into a temporary folder and keeping the old copy until the restore command exits zero ensures a dropped connection or broken restore command never leaves half-written or lost data.
-- **Replace instead of merge on overwrite.** Unpacking restic directly over an existing folder leaves files created after the snapshot behind, which can break an application.
-- **Database restore commands manage their own temporary database process.** Keeps bunker and the machine installer unaware of Docker or Postgres while preserving the invariant that no service starts empty before restore finishes.
-- **Fallback applies to restore only.** Backing up silently to a fallback could violate append-only topology or mask a broken primary server; restoring should succeed from whichever surviving copy is available.
+- **Stage, move aside, then swap.** A dropped connection or a broken restore command never leaves half-written or lost data.
+- **Replace instead of merge.** Files created after the snapshot would otherwise linger and can break an application.
+- **Fallback only for restore.** Backing up to a fallback could break an append-only topology or hide a broken primary.

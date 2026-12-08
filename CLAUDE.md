@@ -4,13 +4,12 @@ bunker backs up and restores a machine's declared targets through restic. Each t
 
 ## Docs
 
-Read the doc for the area you touch before changing it, and update it in the same change.
+Read the doc for the area you touch before changing it.
 
-- [docs/BUNKER.md](docs/BUNKER.md): requirements, concepts, every command.
-- [docs/features/](docs/features/): one design doc per area (TARGETS, BACKUP, RESTORE, REPORTING). `src/` mirrors them.
-- [docs/internals.md](docs/internals.md): surprising behaviour of restic, Linux permissions, staging and journald that the code relies on. Check it before simplifying a workaround, and add to it when you find a new one.
+- [docs/BUNKER.md](docs/BUNKER.md): requirements and concepts.
+- [docs/features/](docs/features/): one contract per area (TARGETS, BACKUP, RESTORE, REPORTING).
 
-The docs describe what is built. A planned feature doesn't go in them.
+`docs/` is the contract only: requirements, concepts and user-visible behaviour of what is built. Edit it only when that contract changes, never for bug fixes, refactors or internals. A surprising OS, restic or journald behaviour the code relies on gets a named regression test, not a doc entry.
 
 ## Security model
 
@@ -18,7 +17,7 @@ bunker runs as root on servers and executes shell commands declared in target fi
 
 ## No comments
 
-`lint/comments.py` fails CI on any comment in Rust, Python, shell, TOML, YAML or Dockerfiles. Write code that reads without them, and put the why in the docs (design in `docs/features/`, tool quirks in `docs/internals.md`). `lint/comments.py --fix` strips them.
+`lint/comments.py` fails CI on any comment in Rust, Python, shell, TOML, YAML or Dockerfiles. Write code that reads without them, and put the why in `docs/features/` (or a named regression test for tool quirks). `lint/comments.py --fix` strips them.
 
 ## Tests
 
