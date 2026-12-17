@@ -10,7 +10,7 @@ fn encodes_journal_fields_and_sends_datagram() {
     write_to(
         &sock_path,
         Level::Info,
-        "backup/photos",
+        "backups/photos",
         "Snapshot abc12345",
         "Snapshot abc12345\n\nRepository: local",
     );
@@ -21,7 +21,7 @@ fn encodes_journal_fields_and_sends_datagram() {
     assert!(payload.contains("PRIORITY=6\n"), "{payload}");
     assert!(payload.contains("SYSLOG_IDENTIFIER=bunker\n"), "{payload}");
     assert!(
-        payload.contains("BUNKER_TOPIC=backup/photos\n"),
+        payload.contains("BUNKER_TOPIC=backups/photos\n"),
         "{payload}"
     );
     assert!(
@@ -32,7 +32,7 @@ fn encodes_journal_fields_and_sends_datagram() {
 
 #[test]
 fn encodes_multiline_messages_in_binary_format() {
-    let bytes = encode_entry(Level::Error, "backup/db", "line1\nline2");
+    let bytes = encode_entry(Level::Error, "backups/db", "line1\nline2");
     let marker = b"MESSAGE\n";
     let pos = bytes
         .windows(marker.len())
