@@ -28,7 +28,7 @@ impl Level {
 }
 
 pub fn backup_outcome(target: &str, level: Level, summary: &str, body: Option<&str>) {
-    let topic = format!("backup/{target}");
+    let topic = format!("backups/{target}");
     let message = format_message(summary, body);
     #[cfg(test)]
     let _ = &message;

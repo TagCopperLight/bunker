@@ -15,11 +15,11 @@ How bunker records run outcomes to the journal and exposes target state for othe
 
 After each target finishes during a backup run, bunker writes one entry to the systemd journal:
 
-- `BUNKER_TOPIC=backup/<target>`
+- `BUNKER_TOPIC=backups/<target>`
 - `PRIORITY`: `6` (info) on success, `3` (error) on failure.
-- Message text: a concise first-line summary (snapshot ID, data added and duration on success; the failure step and reason on failure) followed by a multiline body with full snapshot details (full ID, repository, file counts, processed bytes, paths and dump status) or full failure context.
+- Message text: a concise first-line summary (how much changed on success, the failure reason on failure) followed by a multiline body with full snapshot details (full ID, repository, file counts, processed bytes, paths and dump status) or full failure context.
 
-When a target that failed on an earlier run succeeds next time, its `info` entry on the same `backup/<target>` topic replaces the error state for any journal monitor. Setting `BUNKER_NO_JOURNAL` disables journal socket writes (for tests), and if the systemd journal is unavailable (such as inside a minimal test environment), bunker writes the summary line to stderr instead of failing.
+When a target that failed on an earlier run succeeds next time, its `info` entry on the same `backups/<target>` topic replaces the error state for any journal monitor. Setting `BUNKER_NO_JOURNAL` disables journal socket writes (for tests), and if the systemd journal is unavailable (such as inside a minimal test environment), bunker writes the summary line to stderr instead of failing.
 
 ### Exit codes
 

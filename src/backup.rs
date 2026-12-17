@@ -135,12 +135,10 @@ pub fn run_with_restic(config: &Config, wanted: &[String], restic: &Restic) -> R
         match backup_one(primary, target, staging.dir(), restic) {
             Ok(summary) => {
                 let elapsed = report::format_duration(started.elapsed());
-                let line = format!(
-                    "Snapshot {} — {} added in {}",
-                    summary.short_id,
-                    report::format_bytes(summary.data_added),
-                    elapsed,
-                );
+                let line = match summary.data_added {
+                    0 => "Backed up, nothing changed".to_owned(),
+                    added => format!("Backed up {} of changes", report::format_bytes(added)),
+                };
                 let body = success_body(primary, target, &summary, &elapsed);
                 report::backup_outcome(&target.name, Level::Info, &line, Some(&body));
             }
@@ -216,7 +214,7 @@ fn backup_one(
     restic: &Restic,
 ) -> Result<BackupSummary> {
     if !target.paths.is_empty() && !target.allow_empty {
-        check_paths_non_empty(&target.paths, &target.exclude).context("paths guard")?;
+        check_paths_non_empty(&target.paths, &target.exclude)?;
     }
 
     let dump_guard = if let Some(dump_cmd) = &target.dump {

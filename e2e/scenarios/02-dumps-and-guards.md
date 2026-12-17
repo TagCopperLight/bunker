@@ -60,14 +60,14 @@ $ cat <<'EOF' > /etc/bunker/targets.d/08-same-name.toml
 > restore = "cp \"$BUNKER_DUMP_DIR/app.db\" /srv/same-name/app.db"
 > EOF
 $ bunker backup
-[error] backup/a-missing: Backup failed: paths guard: path /srv/does-not-exist does not exist
-[error] backup/b-excluded: Backup failed: paths guard: no files found in target paths (set allow_empty = true to allow empty targets)
-[error] backup/c-bad-dump: Backup failed: dump command: exited with status 2: boom
-[error] backup/d-empty-dump: Backup failed: dump produced no non-empty files
-\[info\] backup/e-empty-ok: Snapshot [0-9a-f]{8} — .* added in .* (re)
-\[info\] backup/f-healthy: Snapshot [0-9a-f]{8} — .* added in .* (re)
-[error] backup/g-excluded-dump: Backup failed: dump output /var/lib/bunker/staging/g-excluded-dump/dump.sql is matched by exclude patterns
-\[info\] backup/h-same-name: Snapshot [0-9a-f]{8} — .* added in .* (re)
+[error] backups/a-missing: Backup failed: path /srv/does-not-exist does not exist
+[error] backups/b-excluded: Backup failed: no files found in target paths (set allow_empty = true to allow empty targets)
+[error] backups/c-bad-dump: Backup failed: dump command: exited with status 2: boom
+[error] backups/d-empty-dump: Backup failed: dump produced no non-empty files
+\[info\] backups/e-empty-ok: Backed up.* (re)
+\[info\] backups/f-healthy: Backed up.* (re)
+[error] backups/g-excluded-dump: Backup failed: dump output /var/lib/bunker/staging/g-excluded-dump/dump.sql is matched by exclude patterns
+\[info\] backups/h-same-name: Backed up.* (re)
 Error: 5 target backup(s) failed
 [exit 1]
 $ ls -A /var/lib/bunker/staging
